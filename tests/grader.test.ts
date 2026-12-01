@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-// Swap the real model call for a fake reply so tests don't need an API key.
+// Swap the real model call and model loader for fake implementations so tests don't need an API key or env var.
+vi.mock("../src/model", () => ({
+  getModel: vi.fn(() => ({})),
+}));
+
 vi.mock("ai", () => ({
   generateText: vi.fn(async () => ({ text: "3 - covers hashing but not collisions." })),
 }));
