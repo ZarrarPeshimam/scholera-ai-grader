@@ -67,7 +67,7 @@ The improvement is substantial on this dataset, particularly Q2. It also changes
 
 ### Speed and cost
 
-The mean saved per-answer `latencyMs` is **1,152 ms** for the original grader and **6,057 ms** for the improved grader (about 5.3× longer per call). The original run took about **365 seconds** wall-clock; the improved run took **659.1 seconds**, as reported by the evaluation terminal. The result JSONs do not store total duration; their latency sums are 69.1 seconds and 363.4 seconds respectively. The difference between call latency and wall time reflects the runner's 5-second inter-request pacing and other evaluation overhead. The improved grader trades speed for much higher agreement on this sample.
+The mean saved per-answer `latencyMs` is **1.15238 seconds** for the original grader and **6.05652 seconds** for the improved grader. That makes the improved grader **5.26× slower per call**, a **425.6% latency increase**. Both result metadata files identify `google:gemini-3.5-flash-lite`. The baseline report recorded about **365 seconds** of wall-clock time; the improved evaluation terminal reported **659.1 seconds** (about **1.81×** as long). Neither JSON result file stores total duration, so the baseline wall time is from the prior run record rather than independently recoverable from JSON. The saved per-call latency sums are 69.143 seconds and 363.391 seconds; wall-clock time also includes the runner's 5-second inter-request pacing and other overhead. The improved grader trades speed for much higher exact agreement on this sample. At about 6 seconds per answer and 11 minutes for 60, that latency is reasonable for asynchronous provisional grading with professor review, but not for a latency-sensitive interactive workflow or as justification for autonomous grading.
 
 Neither result file contains input/output token usage or provider-reported cost. The metadata records the model and start time, not usage or billing. Therefore, exact cost per grade and total API cost cannot be established from the available telemetry; no price estimate is inferred.
 
@@ -117,7 +117,18 @@ For comparison, the prior analysis found professor/rubric conflicts on `a08`, `a
 4. **Cost and speed:** Improved mean call latency is 6.06 seconds versus 1.15 seconds at baseline; improved wall-clock duration was 659.1 seconds. Exact API cost is unknown because token and billing telemetry are absent.
 5. **Decision:** **Do not enable fully autonomous grading yet.** The observed gain is encouraging, but a same-data comparison is not independent validation; seven disagreements remain, including unresolved professor-label conflicts, and model-generated scores can still be wrong. The unchanged `gradeAnswer(question, answer)` interface allows an external evaluator to test the grader, but does not establish generalization.
 
-If used in a pilot, treat scores as **provisional**: require professor approval before they affect student outcomes, route borderline/low-confidence or rubric-disputed responses for human review, and monitor score distributions, disagreement rates, injection attempts, parse failures, latency, and costs. This implementation does not add confidence estimation, automated borderline escalation, a professor-review workflow, token/cost accounting, or a held-out test harness; these remain future work rather than features to claim.
+If used in a pilot, treat scores as **provisional**: require professor approval before they affect student outcomes, escalate borderline or uncertain responses for human review, and continuously monitor score distributions, disagreement rates, injection attempts, parse failures, latency, and costs.
+
+### What we deliberately did not build
+
+- **Autonomous grade publishing:** Not appropriate while seven disagreements remain, three professor labels need verification, and the evaluation is not held out. Scores must not affect student outcomes without professor approval.
+- **Second LLM verification pass:** Adds another inference call, cost, and latency, without guaranteeing independent or correct review. A human-review workflow and held-out measurement are more important next steps.
+- **Model fine-tuning:** The 60 examples are small, already examined during development, and not a defensible independent training set. Fine-tuning would add data and operational cost without demonstrating generalization.
+- **Multi-agent architecture:** The grading task and prototype did not justify the orchestration complexity or additional model calls; a rubric-grounded single grader was the lower-cost, testable approach.
+- **Production professor dashboard:** This take-home evaluates grading quality, not product integrations. A production dashboard requires authentication, roster/gradebook integration, access controls, and workflow design beyond the available scope.
+- **Automated appeals system:** Appeals require policy, auditability, and instructor adjudication that the prototype does not provide; they should not be automated before the grading and review process is validated.
+
+These are deliberate scope, safety, and cost decisions, not implemented capabilities. The prototype also does not include confidence estimation, automated borderline routing, token/cost accounting, or a held-out test harness.
 
 ### Experimental limitations and next step
 
